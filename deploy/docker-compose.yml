@@ -71,8 +71,9 @@ services:
         required: false
     environment:
       PORT: "3001"
-      DATABASE_URL: postgres://${POSTGRES_USER:-framebits}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the environment or .env}:5432/${POSTGRES_DB:-framebits}
-      TRUSTED_PROXY_COUNT: "1"
+      DATABASE_URL: postgres://${POSTGRES_USER:-framebits}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the environment or .env}@postgres:5432/${POSTGRES_DB:-framebits}
+      # 1 direct (default); 2 behind Cloudflare/Tunnel — set in server .env.
+      TRUSTED_PROXY_COUNT: "${TRUSTED_PROXY_COUNT:-1}"
     expose:
       - "3001"
     depends_on:

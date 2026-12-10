@@ -98,7 +98,16 @@ docker compose -f "$COMPOSE_FILE" up -d --build api web
 # DB steps (Tasks 7/8): run when the package scripts exist, warn otherwise.
 if node -e "const s=require('./packages/db/package.json').scripts||{};process.exit(s['db:migrate']?0:1)" 2>/dev/null; then
   log "running db migrations"
-  pnpm db:migrate
+  # Postgres is internal-only (no host port), so host-side `pnpm db:migrate`
+  # cannot connect. Run the same store.migrate() inside the api network via
+  # a one-off container; --entrypoint bypasses the parked-server entrypoint
+  # and the api image carries @framebits/db with compose's DATABASE_URL.
+  docker compose -f "$COMPOSE_FILE" run --rm --entrypoint node api --input-type=module -e '
+import("@framebits/db").then(async (m) => {
+  const store = m.createPostgresStore(process.env.DATABASE_URL);
+  try { await store.migrate(); } finally { await store.close(); }
+}).catch(() => process.exit(1));
+'
 else
   log "WARNING: @framebits/db has no db:migrate yet (Task 7 pending); skipping"
 fi
