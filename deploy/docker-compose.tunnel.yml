@@ -14,7 +14,8 @@ services:
       - /var/www:/var/www:ro
       - caddy_data:/data
       - caddy_config:/config
-    ports:
+    # !override: replace (not append to) the base file's 80/443 publishing.
+    ports: !override
       - "127.0.0.1:8080:8080"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz || exit 1"]
