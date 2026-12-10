@@ -1,0 +1,92 @@
+# deploy/Caddyfile.tunnel — Cloudflare Tunnel mode (see docker-compose.tunnel.yml).
+# Plain HTTP on :8080: TLS is terminated at the Cloudflare edge and the tunnel
+# encrypts edge<->origin, so there is no ACME and no HTTP->HTTPS redirect loop
+# (the TLS Caddyfile's port-80 redirect would loop through a tunnel). The base
+# Caddyfile's handlers are mirrored here minus HSTS (meaningless over plain
+# HTTP; Cloudflare adds HSTS at the edge when configured). Keep the two in
+# sync when routes/headers change. cloudflared reaches this via the host
+# loopback (http://localhost:8080) with network_mode: host.
+{
+  admin off
+
+  servers {
+    trusted_proxies static private_ranges
+
+    timeouts {
+      read_body 10s
+      read_header 10s
+      write 30s
+      idle 60s
+    }
+  }
+
+  log {
+    output stdout
+    format json
+  }
+}
+
+:8080 {
+  encode zstd gzip
+
+  log {
+    output stdout
+    format json
+  }
+
+  header {
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    X-Frame-Options "SAMEORIGIN"
+    Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+    -Server
+  }
+
+  handle /healthz {
+    log_skip
+    respond "ok" 200
+  }
+
+  @immutable path_regexp ^/r/.+@[^/]+\.json$
+  handle @immutable {
+    root * /var/www/registry
+    header Access-Control-Allow-Origin "*"
+    header Content-Type "application/json; charset=utf-8"
+    header Cache-Control "public, max-age=31536000, immutable"
+    file_server
+  }
+
+  handle /r/* {
+    root * /var/www/registry
+    header Access-Control-Allow-Origin "*"
+    header Content-Type "application/json; charset=utf-8"
+    header Cache-Control "public, max-age=300, stale-while-revalidate=86400"
+    file_server
+  }
+
+  @registryStatic {
+    path /search-index.json /build-manifest.json /schema/*
+  }
+  handle @registryStatic {
+    root * /var/www/registry
+    header Access-Control-Allow-Origin "*"
+    header Content-Type "application/json; charset=utf-8"
+    header Cache-Control "public, max-age=300, stale-while-revalidate=86400"
+    file_server
+  }
+
+  handle /api/* {
+    reverse_proxy api:3001 {
+      header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+      header_up X-Forwarded-Proto {scheme}
+      transport http {
+        dial_timeout 5s
+        response_header_timeout 30s
+      }
+    }
+  }
+
+  handle {
+    reverse_proxy web:3000
+  }
+}

@@ -1,0 +1,36 @@
+# deploy/docker-compose.tunnel.yml — Cloudflare Tunnel overlay (opt-in).
+# Usage on the VPS (from repo root):
+#   docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-compose.tunnel.yml up -d --build
+#
+# The public hostname is routed in the Cloudflare dashboard to
+# http://localhost:8080 (see deploy/README.md). cloudflared runs with
+# network_mode: host so that origin URL reaches the loopback-published Caddy
+# below; no inbound 80/443 is needed for tunnel traffic. The token lives only
+# in the server .env (CLOUDFLARE_TUNNEL_TOKEN), never in git.
+services:
+  caddy:
+    volumes:
+      - ./Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+      - /var/www:/var/www:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    # Empty token -> connector exits, other services unaffected (deploy.sh
+    # only (re)starts api+web). Set CLOUDFLARE_TUNNEL_TOKEN in server .env.
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    network_mode: host
+    depends_on:
+      - caddy
+    mem_limit: 128m
+    cpus: 0.25
