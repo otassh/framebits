@@ -87,6 +87,9 @@ if [ -d "$RELEASE_DIR/registry" ]; then
   rm -rf "$RELEASE_DIR/registry"
 fi
 mv "$TMPDIR_OUT/registry" "$RELEASE_DIR/registry"
+# Builder staging dirs come from mkdtemp (0700); published static files must
+# be world-readable/traversable for the non-root Caddy user, else /r/* 403s.
+chmod -R a+rX "$RELEASE_DIR/registry"
 trap - EXIT
 
 log "rebuilding and restarting api + web"
