@@ -43,8 +43,10 @@ cd "$COMPOSE_DIR"
 GIT_SHA="$PREV_SHA" docker compose -f "deploy/docker-compose.yml" up -d --build api web
 
 DOMAIN="${DOMAIN:-framebits.trqsh.uz}"
+HEALTHCHECK_BASE_URL="${HEALTHCHECK_BASE_URL:-https://$DOMAIN}"
+HEALTHCHECK_BASE_URL="${HEALTHCHECK_BASE_URL%/}"
 for i in $(seq 1 30); do
-  if curl -fsS --max-time 5 "https://$DOMAIN/r/index.json" >/dev/null 2>&1; then
+  if curl -fsS --max-time 5 "$HEALTHCHECK_BASE_URL/r/index.json" >/dev/null 2>&1; then
     log "registry is healthy on $PREV_SHA"
     exit 0
   fi

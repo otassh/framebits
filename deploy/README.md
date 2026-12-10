@@ -90,11 +90,15 @@ volume; do not add `down -v` when refreshing the stack.
    ```
 8. First deploy: `bash deploy/deploy.sh origin/main`.
 9. Backups: `crontab -e` -> `17 3 * * * /bin/bash ~/framebits/deploy/backup.sh >> /var/log/framebits-backup.log 2>&1`.
-10. Optional CI deploy (currently disabled): `.github/workflows/deploy.yml`
-    is manual-only (`workflow_dispatch`), so pushes to `main` do not deploy.
-    To use it, add the section-4 secrets and run it by hand from the Actions
-    tab (environment `production`, approve the run if the environment has
-    required reviewers).
+10. CI deploy (enabled): `.github/workflows/deploy.yml` runs on every push
+    to `main` (and manually via `workflow_dispatch`). Add the section-4
+    secrets once; the workflow SSHes in and runs
+    `bash deploy/deploy.sh --allow-degraded <sha>` on the VPS.
+11. Cloudflare Tunnel mode (optional, replaces direct Caddy TLS): set
+    `CLOUDFLARE_TUNNEL_TOKEN` + `HEALTHCHECK_BASE_URL=http://127.0.0.1:8080`
+    in `.env`, add a public hostname in the Cloudflare dashboard pointing to
+    `http://localhost:8080`, then start the stack with the tunnel overlay
+    (section 4). No ACME or inbound 80/443 is needed in this mode.
 
 ## 3. Environment / secrets
 
@@ -107,7 +111,9 @@ volume; do not add `down -v` when refreshing the stack.
 | `DOMAIN`                                                                                        | no                 | Default `framebits.trqsh.uz` (permanent production domain).                                                                                                                                                 |
 | `ADMIN_TOKEN`                                                                                   | Task 8/10          | Min 32 chars; unused until the API lands. Generate with `openssl rand -base64 48`.                                                                                                                          |
 | `DATABASE_URL`                                                                                  | Task 7/8           | Compose builds it from the `POSTGRES_*` vars for `api`.                                                                                                                                                     |
-| `LIKE_PEPPER`, `WEB_ORIGIN`, `TRUSTED_PROXY_COUNT`, `PORT`, `REGISTRY_URL`, `VITE_REGISTRY_URL` | see `.env.example` | API/web wiring for later tasks. `TRUSTED_PROXY_COUNT=1` direct on the VPS (Caddy -> api); `2` behind Cloudflare/CDN in front of Caddy (client -> CDN -> Caddy -> api). Never trust more hops than deployed. |
+| `CLOUDFLARE_TUNNEL_TOKEN` | tunnel mode only | Connector token for `cloudflared` (`deploy/docker-compose.tunnel.yml`). Server `.env` only, never commit. |
+| `HEALTHCHECK_BASE_URL` | tunnel mode (`http://127.0.0.1:8080`) | `deploy.sh`/`rollback.sh` verify this instead of `https://$DOMAIN` so deploys do not depend on public DNS pointing at the tunnel yet. |
+| `LIKE_PEPPER`, `WEB_ORIGIN`, `TRUSTED_PROXY_COUNT`, `PORT`, `REGISTRY_URL`, `VITE_REGISTRY_URL` | see `.env.example` | API/web wiring for later tasks. `TRUSTED_PROXY_COUNT=1` direct on the VPS (Caddy -> api); `2` behind Cloudflare/CDN in front of Caddy (client -> CDN -> Caddy -> api) — tunnel mode counts as Cloudflare in front, so use `2`. Never trust more hops than deployed. |
 | `OFFSITE_DEST` / `OFFSITE_TOOL` / `BACKUP_SSH_KEY`                                              | no                 | `backup.sh` offsite copy (`scp` default, or `rclone`). `scp` always uses `-o BatchMode=yes -o StrictHostKeyChecking=yes`; set `BACKUP_SSH_KEY` for `-i <key>`.                                              |
 | `REQUIRE_API=1`                                                                                 | no                 | `/api/health` deploy-blocking (default 1; pass `--allow-degraded` or `REQUIRE_API=0` to bypass).                                                                                                            |
 
@@ -125,10 +131,25 @@ dumps on failure).
 `accept-new` TOFU).
 <!-- TODO(question): owner to add VPS_KNOWN_HOSTS and confirm the accept-new fallback can be removed. -->
 
-The workflow SSHes in and runs `bash deploy/deploy.sh $GITHUB_SHA` with all
-secrets quoted; the private key is removed via `trap` even on failure.
-Set required reviewers on the `production` environment so main never deploys
-without approval.
+The workflow triggers on push to `main` and SSHes in to run
+`bash deploy/deploy.sh --allow-degraded $GITHUB_SHA` with all secrets quoted
+(`--allow-degraded` until the Task 8 API server exists; the registry check
+stays mandatory). The private key is removed via `trap` even on failure.
+The `production` environment currently has no required reviewers, so pushes
+deploy without manual approval; add reviewers there if approval-gated
+deploys are wanted.
+
+Cloudflare Tunnel mode: start the stack with the overlay —
+`docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-compose.tunnel.yml up -d --build`.
+Caddy then serves plain HTTP on loopback `127.0.0.1:8080` (`Caddyfile.tunnel`)
+and `cloudflared` (host network, token from `.env`) connects outbound to
+Cloudflare. ONE dashboard step remains (needs Cloudflare account access,
+not available to CI): Zero Trust → Networks → Tunnels → your tunnel → Public
+Hostnames → add `framebits.trqsh.uz` with service `http://localhost:8080`.
+That also creates the DNS record to the tunnel (replace any conflicting
+`A` record for the same name). `deploy.sh` only (re)starts `api`+`web`, so
+`caddy`/`cloudflared` keep the tunnel config across auto-deploys; recreate
+them manually after overlay/Caddyfile changes.
 
 ## 5. Day-to-day operations
 

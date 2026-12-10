@@ -1,8 +1,10 @@
 name: deploy
 
 on:
-  # Manual only for now: automatic SSH deploys on push to main are disabled.
-  # Re-enable the push trigger when VPS deploys are wanted again.
+  # Automatic SSH deploy on every push to main (see deploy/README.md §4).
+  # workflow_dispatch stays available for manual redeploys/replays.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -36,7 +38,7 @@ jobs:
           : "${VPS_USER:?set VPS_USER secret}"
           : "${VPS_SSH_KEY:?set VPS_SSH_KEY secret}"
           port="${VPS_SSH_PORT:-22}"
-          repo_dir="${VPS_REPO_DIR:-~/framebits}"
+          repo_dir="${VPS_REPO_DIR:-/home/ubuntu/framebits}"
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
@@ -56,4 +58,7 @@ jobs:
             echo "::warning::VPS_KNOWN_HOSTS is unset; falling back to accept-new (TOFU). Add the secret to enforce StrictHostKeyChecking=yes."
             ssh_opts+=(-o StrictHostKeyChecking=accept-new)
           fi
-          ssh "${ssh_opts[@]}" "$VPS_USER@$VPS_HOST" "cd \"$repo_dir\" && bash deploy/deploy.sh \"$DEPLOY_SHA\""
+          # --allow-degraded: apps/api has no HTTP server yet (Task 8), so
+          # /api/health cannot pass; the registry check stays mandatory.
+          # Remove the flag once src/server.ts lands.
+          ssh "${ssh_opts[@]}" "$VPS_USER@$VPS_HOST" "cd \"$repo_dir\" && bash deploy/deploy.sh --allow-degraded \"$DEPLOY_SHA\""

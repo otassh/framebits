@@ -14,6 +14,16 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
+# Load server-local config (DOMAIN, HEALTHCHECK_BASE_URL, POSTGRES_PASSWORD,
+# compose interpolation) from the owner-only .env (chmod 600, never committed).
+# Values must stay simple KEY=value lines (see .env.example).
+if [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
+fi
+
 ALLOW_DEGRADED="0"
 TARGET=""
 for arg in "$@"; do
@@ -113,20 +123,24 @@ wait_for() {
 }
 
 DOMAIN="${DOMAIN:-framebits.trqsh.uz}"
-if ! wait_for "https://$DOMAIN/r/index.json" "registry"; then
+# Tunnel mode verifies the loopback origin directly (public DNS may not point
+# at the tunnel yet); direct mode verifies the public TLS endpoint.
+HEALTHCHECK_BASE_URL="${HEALTHCHECK_BASE_URL:-https://$DOMAIN}"
+HEALTHCHECK_BASE_URL="${HEALTHCHECK_BASE_URL%/}"
+if ! wait_for "$HEALTHCHECK_BASE_URL/r/index.json" "registry"; then
   log "registry health check failed; rolling back"
   bash "deploy/rollback.sh"
   fail "deploy failed health checks; rolled back"
 fi
 
 if [ "$REQUIRE_API" = "1" ]; then
-  if ! wait_for "https://$DOMAIN/api/health" "api"; then
+  if ! wait_for "$HEALTHCHECK_BASE_URL/api/health" "api"; then
     log "api health check failed; rolling back"
     bash "deploy/rollback.sh"
     fail "deploy failed health checks; rolled back"
   fi
 else
-  if curl -fsS --max-time 5 "https://$DOMAIN/api/health" >/dev/null 2>&1; then
+  if curl -fsS --max-time 5 "$HEALTHCHECK_BASE_URL/api/health" >/dev/null 2>&1; then
     log "api is healthy (bonus; degraded mode allowed it to be optional)"
   else
     log "WARNING: /api/health not healthy (degraded mode via --allow-degraded or REQUIRE_API=0); registry is live"
