@@ -103,18 +103,20 @@ async function assertLayout(page, label) {
     if (document.documentElement.scrollWidth > viewport + 1)
       problems.push("page scrolls horizontally");
     const selectors = [
-      ".header-inner",
-      ".home-header",
+      ".site-header",
+      ".main-nav",
       ".home-hero",
       ".home-hero-title",
       ".home-hero-lead",
       ".home-timeline",
       ".home-timeline-cmd",
+      ".home-filmstrip",
+      ".home-cel",
+      ".site-footer-nav",
       "h1",
       ".detail-copy",
       ".copy-command",
       ".destination-card",
-      ".footer-navigation",
       ".docs-step",
       ".component-card",
       ".detail-layout",
@@ -134,66 +136,20 @@ async function assertLayout(page, label) {
           problems.push(`${selector} clips content`);
       }
     }
-    if (document.querySelector(".site-header") !== null) {
-      const brand = document.querySelector(".site-header .brand").getBoundingClientRect();
-      const actions = document.querySelector(".header-actions").getBoundingClientRect();
-      if (brand.right > actions.left) problems.push("header controls overlap the brand");
-      const mainNav = document.querySelector(".main-nav");
-      if (getComputedStyle(mainNav).display !== "none" && viewport > 900) {
-        const nav = mainNav.getBoundingClientRect();
-        if (brand.right > nav.left || nav.right > actions.left)
-          problems.push("desktop navigation overlaps");
-      }
-    } else {
-      // Homepage-only header: brand left, nav right, no overlap when wrapped.
-      const brand = document.querySelector(".home-brand")?.getBoundingClientRect();
-      const nav = document.querySelector(".home-nav")?.getBoundingClientRect();
-      if (
-        brand !== undefined &&
-        nav !== undefined &&
-        brand.bottom > nav.top &&
-        nav.bottom > brand.top &&
-        brand.right > nav.left
-      )
-        problems.push("homepage navigation overlaps the brand");
-    }
+    // Brand left, nav right; when the header wraps they stack without overlap.
+    const brand = document.querySelector(".site-brand")?.getBoundingClientRect();
+    const nav = document.querySelector(".main-nav")?.getBoundingClientRect();
+    if (
+      brand !== undefined &&
+      nav !== undefined &&
+      brand.bottom > nav.top &&
+      nav.bottom > brand.top &&
+      brand.right > nav.left
+    )
+      problems.push("header navigation overlaps the brand");
     return problems;
   });
   assert.deepEqual(issues, [], `${label}: ${issues.join(", ")}`);
-  checks++;
-}
-
-async function assertMenu(page, baseUrl, width) {
-  // The homepage has its own wrapping header; the collapsible menu lives in
-  // the shared header on the other pages.
-  await openPage(page, baseUrl, "/components");
-  const toggle = page.getByRole("button", { name: "Open navigation" });
-  const nav = page.getByRole("navigation", { name: "Main navigation" });
-  await toggle.click();
-  assert.equal(await nav.isVisible(), true);
-  assert.equal(
-    await nav
-      .getByRole("link", { name: "Home", exact: true })
-      .evaluate((el) => el === document.activeElement),
-    true,
-  );
-  await page.keyboard.press("Escape");
-  assert.equal(await nav.isVisible(), false);
-  assert.equal(await toggle.evaluate((el) => el === document.activeElement), true);
-  await toggle.click();
-  await page.locator("h1").click();
-  assert.equal(await nav.isVisible(), false);
-  await toggle.click();
-  await nav.getByRole("link", { name: "Docs", exact: true }).click();
-  await page.locator(".docs-page").waitFor();
-  assert.equal(await nav.isVisible(), false);
-  await toggle.click();
-  const rect = await nav.boundingBox();
-  assert(rect.x >= 0 && rect.x + rect.width <= width + 1, "open navigation must fit the viewport");
-  await page.setViewportSize({ width: 1280, height: 800 });
-  assert.equal(await page.locator(".menu-button").getAttribute("aria-expanded"), "false");
-  await page.setViewportSize({ width, height: 800 });
-  assert.equal(await nav.isVisible(), false, "resizing must reset the collapsed menu");
   checks++;
 }
 
@@ -278,11 +234,6 @@ try {
     process.stdout.write(`Checked ${width} × ${height}: ${routes.length} pages\n`);
   }
 
-  for (const width of [320, 820, 900]) {
-    await page.setViewportSize({ width, height: 800 });
-    await assertMenu(page, baseUrl, width);
-  }
-
   // Homepage timeline editor. This context emulates reduced motion, so the
   // animation must sit on the finished frame (60f) and never autoplay; the
   // controls still render manual frames and copy real commands.
@@ -317,15 +268,33 @@ try {
     "npx @framebits/cli init",
   );
   const copyAdd = page.getByRole("button", {
-    name: "Copy command: npx @framebits/cli add <slug>",
+    name: "Copy command: npx @framebits/cli add framebits-logo-3d",
     exact: true,
   });
   await copyAdd.click();
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
-    "npx @framebits/cli add <slug>",
+    "npx @framebits/cli add framebits-logo-3d",
   );
   await assertLayout(page, "homepage timeline");
+  checks++;
+
+  // Theme toggle: starts dark, flips to light, and the choice persists
+  // across a reload. Layout must hold in light mode too.
+  const themeOf = () => page.evaluate(() => document.documentElement.dataset.theme);
+  assert.equal(await themeOf(), "dark", "site starts in dark mode");
+  await page.getByRole("button", { name: "Light mode", exact: true }).click();
+  assert.equal(await themeOf(), "light");
+  assert.equal(
+    await page.getByRole("button", { name: "Dark mode", exact: true }).isVisible(),
+    true,
+  );
+  await assertLayout(page, "light theme homepage");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator("h1").waitFor();
+  assert.equal(await themeOf(), "light", "theme choice persists across reloads");
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  assert.equal(await themeOf(), "dark");
   checks++;
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -453,18 +422,12 @@ try {
     await Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished));
   });
   await assertLayout(touchPage, "touch device with animations enabled");
-  // The collapsible menu is in the shared header, not the homepage header.
-  await openPage(touchPage, baseUrl, "/components");
-  await touchPage.getByRole("button", { name: "Open navigation" }).tap();
+  // The wrapping header nav is always visible; tap through to the catalog.
   await touchPage
-    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Components", exact: true })
     .tap();
   await touchPage.locator(".component-card").first().waitFor();
-  assert.equal(
-    await touchPage.getByRole("navigation", { name: "Main navigation" }).isVisible(),
-    false,
-  );
   assert.equal(
     await touchPage.getByRole("searchbox").evaluate((el) => getComputedStyle(el).fontSize),
     "16px",
@@ -486,14 +449,17 @@ try {
   await touchContext.close();
   checks++;
 
-  // Short landscape screens must still allow access to every dropdown item.
+  // Short landscape screens: the wrapping header and every nav item stay
+  // reachable without opening a menu.
   await page.setViewportSize({ width: 667, height: 375 });
-  await openPage(page, baseUrl, "/components");
-  await page.getByRole("button", { name: "Open navigation" }).click();
-  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await openPage(page, baseUrl, "/");
+  const nav = page.getByRole("navigation", { name: "Main" });
   await nav.getByRole("link", { name: "Docs", exact: true }).scrollIntoViewIfNeeded();
-  const menuRect = await nav.boundingBox();
-  assert(menuRect.y + menuRect.height <= 375, "landscape menu fits the screen height");
+  const navRect = await nav.boundingBox();
+  assert(
+    navRect.y + navRect.height <= 375,
+    "landscape header fits the screen height so every nav item stays reachable",
+  );
   checks++;
 
   assert.deepEqual(pageErrors, [], "pages must not produce uncaught browser errors");

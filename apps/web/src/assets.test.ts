@@ -6,12 +6,8 @@ import { describe, expect, it } from "vitest";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 describe("brand assets", () => {
-  it("ships the real logo mark, round tab icon, and apple touch icon", () => {
-    for (const file of [
-      "framebits-mark.png",
-      "framebits-icon-round.png",
-      "framebits-apple-touch.png",
-    ]) {
+  it("ships the round tab icon and apple touch icon", () => {
+    for (const file of ["framebits-icon-round.png", "framebits-apple-touch.png"]) {
       const path = join(root, "src", "assets", file);
       expect(existsSync(path), `${file} exists`).toBe(true);
       expect(statSync(path).size, `${file} is non-empty`).toBeGreaterThan(1024);
@@ -41,9 +37,9 @@ describe("brand assets", () => {
     expect(html).toContain("framebits-apple-touch.png");
   });
 
-  it("renders the real mark in the Brand component", () => {
+  it("renders the text-only brand from the redesign", () => {
     const source = readFileSync(join(root, "src", "components", "site-ui.tsx"), "utf8");
-    expect(source).toContain("framebits-mark.png");
-    expect(source).toContain("<img src={brandMarkUrl}");
+    expect(source).toContain('className="site-brand"');
+    expect(source).not.toContain("framebits-mark.png");
   });
 });

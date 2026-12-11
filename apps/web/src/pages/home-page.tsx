@@ -1,7 +1,6 @@
 import { AppLink } from "../components/site-ui.js";
 import { GitHubStars } from "../components/github-stars.js";
 import { HeroHeadline } from "../components/hero-headline.js";
-import { HomeHeader } from "../components/home-header.js";
 import { HomeCollection } from "../components/home-collection.js";
 import { HomeTimeline } from "../components/home-timeline.js";
 import { useTimeline } from "../hooks/use-timeline.js";
@@ -18,7 +17,6 @@ export function HomePage({
   return (
     <>
       <div className="home-page">
-        <HomeHeader />
         <main id="main-content" tabIndex={-1} className="home-hero">
           <HeroHeadline registerLetter={timeline.registerLetter} />
           <div className="home-hero-lead">
@@ -29,7 +27,7 @@ export function HomePage({
               <AppLink href="/components" className="home-hero-cta">
                 Explore components
               </AppLink>
-              <GitHubStars variant="hero" />
+              <GitHubStars />
             </div>
           </div>
           <div className="home-pegs" aria-hidden="true">

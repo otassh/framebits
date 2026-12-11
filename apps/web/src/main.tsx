@@ -5,13 +5,13 @@ import "./demo-utilities.css";
 import "./styles.css";
 import "./design-refresh.css";
 import "./pages.css";
-import "./github-stars.css";
 import "./footer.css";
 import "./responsive.css";
 import "./component-browser.css";
 import "./component-cards.css";
 import "./content-layout.css";
 import "./home-hero.css";
+import "./site-theme.css";
 
 const root = document.querySelector<HTMLDivElement>("#root");
 
