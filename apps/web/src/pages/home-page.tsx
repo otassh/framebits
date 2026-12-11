@@ -1,59 +1,11 @@
-import { ArrowRight, Star } from "lucide-react";
 import { AppLink } from "../components/site-ui.js";
+import { GitHubStars } from "../components/github-stars.js";
+import { HeroHeadline } from "../components/hero-headline.js";
+import { HomeHeader } from "../components/home-header.js";
 import { HomeCollection } from "../components/home-collection.js";
+import { HomeTimeline } from "../components/home-timeline.js";
+import { useTimeline } from "../hooks/use-timeline.js";
 import type { IndexState } from "../lib/page-state.js";
-import { HeroBackground } from "../components/hero-background.js";
-import { GITHUB_REPO_URL } from "../lib/github-stars.js";
-
-function AmbientField(): React.JSX.Element {
-  return (
-    <div className="ambient-field" aria-hidden="true">
-      <span className="ambient-orb ambient-orb-one" />
-      <span className="ambient-orb ambient-orb-two" />
-      <span className="ambient-beam" />
-    </div>
-  );
-}
-
-function Hero(): React.JSX.Element {
-  return (
-    <section className="hero">
-      <AmbientField />
-      <HeroBackground />
-      <div className="shell hero-grid">
-        <div className="hero-copy">
-          <h1 aria-label="Motion that feels engineered.">
-            <span className="hero-title-mask" aria-hidden="true">
-              <span className="hero-title-line hero-title-line-first">Motion that feels</span>
-            </span>
-            <span className="hero-title-mask" aria-hidden="true">
-              <span className="hero-title-line hero-title-line-second hero-title-accent">
-                engineered.
-              </span>
-            </span>
-          </h1>
-          <p className="hero-lede">
-            Animated React components. Explore the collection, copy the source, and make it yours.
-          </p>
-          <div className="hero-actions">
-            <AppLink href="/components" className="button button-primary">
-              Explore components <ArrowRight size={18} aria-hidden="true" />
-            </AppLink>
-            <a
-              href={GITHUB_REPO_URL}
-              className="button button-secondary"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Star Framebits on GitHub (opens in a new tab)"
-            >
-              Star on GitHub <Star size={18} aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 export function HomePage({
   state,
@@ -62,10 +14,41 @@ export function HomePage({
   state: IndexState;
   retry: () => void;
 }): React.JSX.Element {
+  const timeline = useTimeline();
   return (
-    <main id="main-content" tabIndex={-1} className="home-main">
-      <Hero />
+    <>
+      <div className="home-page">
+        <HomeHeader />
+        <main id="main-content" tabIndex={-1} className="home-hero">
+          <HeroHeadline registerLetter={timeline.registerLetter} />
+          <div className="home-hero-lead">
+            <p>
+              Animated React components. Explore the collection, copy the source, and make it yours.
+            </p>
+            <div className="home-hero-actions">
+              <AppLink href="/components" className="home-hero-cta">
+                Explore components
+              </AppLink>
+              <GitHubStars variant="hero" />
+            </div>
+          </div>
+          <div className="home-pegs" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+        </main>
+        <HomeTimeline
+          motion={timeline.motion}
+          selectMotion={timeline.selectMotion}
+          replay={timeline.replay}
+          scrubToFrame={timeline.scrubToFrame}
+          registerPlayhead={timeline.registerPlayhead}
+          scrubRef={timeline.scrubRef}
+          frameRef={timeline.frameRef}
+        />
+      </div>
       <HomeCollection state={state} retry={retry} />
-    </main>
+    </>
   );
 }

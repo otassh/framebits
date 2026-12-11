@@ -36,11 +36,19 @@ describe("public pages", () => {
     const html = renderToStaticMarkup(createElement(HomePage, { state, retry: () => {} }));
     expect(html).toContain('href="/components"');
     expect(html).toContain('href="/docs"');
-    expect(html).toContain('class="hero-ballpit"');
+    expect(html).not.toContain('class="hero-ballpit"');
     expect(html).toContain('href="/components/framebits-logo-3d"');
     expect(html).not.toContain('class="destination-card"');
     expect(html).not.toContain('type="search"');
-    expect(html).not.toContain("npx @framebits/cli init");
+    // The timeline carries the finished headline and the real commands; the
+    // add command stays a literal <slug> template (no such registry slug).
+    expect(html).toContain('aria-label="Motion that feels engineered."');
+    expect(html).toContain('aria-label="Scrub the animation by frame"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("npx @framebits/cli init");
+    expect(html).toContain("npx @framebits/cli add &lt;slug&gt;");
+    expect(html).toContain("Star on GitHub");
+    expect(html).toContain('class="home-pegs"');
   });
 
   it("renders the searchable collection and links to individual detail pages", () => {

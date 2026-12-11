@@ -104,9 +104,13 @@ async function assertLayout(page, label) {
       problems.push("page scrolls horizontally");
     const selectors = [
       ".header-inner",
-      ".hero-copy",
+      ".home-header",
+      ".home-hero",
+      ".home-hero-title",
+      ".home-hero-lead",
+      ".home-timeline",
+      ".home-timeline-cmd",
       "h1",
-      ".hero-title-line",
       ".detail-copy",
       ".copy-command",
       ".destination-card",
@@ -130,14 +134,28 @@ async function assertLayout(page, label) {
           problems.push(`${selector} clips content`);
       }
     }
-    const brand = document.querySelector(".site-header .brand").getBoundingClientRect();
-    const actions = document.querySelector(".header-actions").getBoundingClientRect();
-    if (brand.right > actions.left) problems.push("header controls overlap the brand");
-    const mainNav = document.querySelector(".main-nav");
-    if (getComputedStyle(mainNav).display !== "none" && viewport > 900) {
-      const nav = mainNav.getBoundingClientRect();
-      if (brand.right > nav.left || nav.right > actions.left)
-        problems.push("desktop navigation overlaps");
+    if (document.querySelector(".site-header") !== null) {
+      const brand = document.querySelector(".site-header .brand").getBoundingClientRect();
+      const actions = document.querySelector(".header-actions").getBoundingClientRect();
+      if (brand.right > actions.left) problems.push("header controls overlap the brand");
+      const mainNav = document.querySelector(".main-nav");
+      if (getComputedStyle(mainNav).display !== "none" && viewport > 900) {
+        const nav = mainNav.getBoundingClientRect();
+        if (brand.right > nav.left || nav.right > actions.left)
+          problems.push("desktop navigation overlaps");
+      }
+    } else {
+      // Homepage-only header: brand left, nav right, no overlap when wrapped.
+      const brand = document.querySelector(".home-brand")?.getBoundingClientRect();
+      const nav = document.querySelector(".home-nav")?.getBoundingClientRect();
+      if (
+        brand !== undefined &&
+        nav !== undefined &&
+        brand.bottom > nav.top &&
+        nav.bottom > brand.top &&
+        brand.right > nav.left
+      )
+        problems.push("homepage navigation overlaps the brand");
     }
     return problems;
   });
@@ -146,7 +164,9 @@ async function assertLayout(page, label) {
 }
 
 async function assertMenu(page, baseUrl, width) {
-  await openPage(page, baseUrl, "/");
+  // The homepage has its own wrapping header; the collapsible menu lives in
+  // the shared header on the other pages.
+  await openPage(page, baseUrl, "/components");
   const toggle = page.getByRole("button", { name: "Open navigation" });
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   await toggle.click();
@@ -161,7 +181,7 @@ async function assertMenu(page, baseUrl, width) {
   assert.equal(await nav.isVisible(), false);
   assert.equal(await toggle.evaluate((el) => el === document.activeElement), true);
   await toggle.click();
-  await page.locator(".hero-lede").click();
+  await page.locator("h1").click();
   assert.equal(await nav.isVisible(), false);
   await toggle.click();
   await nav.getByRole("link", { name: "Docs", exact: true }).click();
@@ -234,11 +254,14 @@ try {
           .waitFor();
       }
       if (route === "/" && width <= 600) {
-        const actions = await page.locator(".hero-actions").boundingBox();
-        for (const button of await page.locator(".hero-actions .button").all()) {
+        const actions = await page.locator(".home-hero-actions").boundingBox();
+        for (const link of await page.locator(".home-hero-actions a").all()) {
+          const box = await link.boundingBox();
           assert(
-            Math.abs((await button.boundingBox()).width - actions.width) < 2,
-            "mobile calls to action use the full width",
+            box.x >= actions.x - 1 &&
+              box.x + box.width <= actions.x + actions.width + 1 &&
+              box.height >= 44,
+            "mobile calls to action stay inside the lead row at at least 44px tall",
           );
         }
       }
@@ -259,6 +282,51 @@ try {
     await page.setViewportSize({ width, height: 800 });
     await assertMenu(page, baseUrl, width);
   }
+
+  // Homepage timeline editor. This context emulates reduced motion, so the
+  // animation must sit on the finished frame (60f) and never autoplay; the
+  // controls still render manual frames and copy real commands.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page, baseUrl, "/");
+  await page.getByRole("heading", { name: "Motion that feels engineered." }).waitFor();
+  const frameReadout = page.locator(".home-timeline-end").first();
+  assert.equal(await frameReadout.textContent(), "60f", "reduced motion starts on the final frame");
+  const spring = page.getByRole("button", { name: "Spring", exact: true });
+  await spring.click();
+  assert.equal(await spring.getAttribute("aria-pressed"), "true");
+  assert.equal(
+    await page.getByRole("button", { name: "Rise", exact: true }).getAttribute("aria-pressed"),
+    "false",
+  );
+  assert.equal(await frameReadout.textContent(), "60f", "reduced motion shows the final frame");
+  const scrub = page.locator('input[type="range"][aria-label="Scrub the animation by frame"]');
+  await scrub.focus();
+  for (let step = 0; step < 5; step++) await page.keyboard.press("ArrowLeft");
+  assert.equal(await frameReadout.textContent(), "55f", "manual scrubbing still works");
+  assert.equal(await scrub.inputValue(), "55");
+  await page.getByRole("button", { name: "Replay", exact: true }).click();
+  assert.equal(await frameReadout.textContent(), "60f", "replay jumps to the final frame");
+  const copyInit = page.getByRole("button", {
+    name: "Copy command: npx @framebits/cli init",
+    exact: true,
+  });
+  await copyInit.click();
+  await page.locator(".home-timeline-copy", { hasText: "Copied" }).waitFor();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "npx @framebits/cli init",
+  );
+  const copyAdd = page.getByRole("button", {
+    name: "Copy command: npx @framebits/cli add <slug>",
+    exact: true,
+  });
+  await copyAdd.click();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "npx @framebits/cli add <slug>",
+  );
+  await assertLayout(page, "homepage timeline");
+  checks++;
 
   await page.setViewportSize({ width: 390, height: 844 });
   await openPage(page, baseUrl, "/components");
@@ -381,10 +449,12 @@ try {
   const touchPage = await touchContext.newPage();
   touchPage.on("pageerror", (error) => pageErrors.push(error.message));
   await openPage(touchPage, baseUrl, "/");
-  await touchPage.locator(".hero-copy").evaluate(async (el) => {
+  await touchPage.locator(".home-hero-title").evaluate(async (el) => {
     await Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished));
   });
   await assertLayout(touchPage, "touch device with animations enabled");
+  // The collapsible menu is in the shared header, not the homepage header.
+  await openPage(touchPage, baseUrl, "/components");
   await touchPage.getByRole("button", { name: "Open navigation" }).tap();
   await touchPage
     .getByRole("navigation", { name: "Main navigation" })
@@ -418,7 +488,7 @@ try {
 
   // Short landscape screens must still allow access to every dropdown item.
   await page.setViewportSize({ width: 667, height: 375 });
-  await openPage(page, baseUrl, "/");
+  await openPage(page, baseUrl, "/components");
   await page.getByRole("button", { name: "Open navigation" }).click();
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   await nav.getByRole("link", { name: "Docs", exact: true }).scrollIntoViewIfNeeded();
