@@ -1,4 +1,3 @@
-import { Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   fetchStarCount,
@@ -10,11 +9,12 @@ import {
   type StarSnapshot,
 } from "../lib/github-stars.js";
 
-export function GitHubStars({
-  variant = "compact",
-}: {
-  variant?: "compact" | "hero";
-}): React.JSX.Element {
+/**
+ * Hero "Star on GitHub" button showing the repository's real star count
+ * (fetched from the GitHub API and cached). While loading or unavailable
+ * the count slot reads "…" / "—"; no number is ever invented.
+ */
+export function GitHubStars(): React.JSX.Element {
   const [snapshot, setSnapshot] = useState<StarSnapshot | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
 
@@ -86,43 +86,20 @@ export function GitHubStars({
       : status === "loading"
         ? "Loading GitHub stars · View repository"
         : "Star count unavailable · View repository";
-
   const count =
     snapshot !== null ? formatStarCount(snapshot.count) : status === "loading" ? "…" : "—";
 
-  if (variant === "hero") {
-    return (
-      <a
-        className="home-hero-star"
-        href={GITHUB_REPO_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        title={title}
-        aria-label={`Star Framebits on GitHub${snapshot !== null ? `, ${exactCount} stars` : ""} (opens in a new tab)`}
-      >
-        <span>Star on GitHub</span>
-        <span className="home-hero-star-count" aria-hidden="true">
-          {count}
-        </span>
-      </a>
-    );
-  }
-
   return (
     <a
-      className="github-stars"
+      className="home-hero-star"
       href={GITHUB_REPO_URL}
       target="_blank"
       rel="noopener noreferrer"
       title={title}
-      aria-label={`Framebits on GitHub${snapshot !== null ? `, ${exactCount} stars` : ""} (opens in a new tab)`}
+      aria-label={`Star Framebits on GitHub${snapshot !== null ? `, ${exactCount} stars` : ""} (opens in a new tab)`}
     >
-      <Star className="github-stars-icon" size={16} aria-hidden="true" />
-      <span className="github-stars-label">GitHub</span>
-      <span
-        className={`github-stars-count${status === "loading" ? " is-loading" : ""}`}
-        aria-hidden="true"
-      >
+      <span>Star on GitHub</span>
+      <span className="home-hero-star-count" aria-hidden="true">
         {count}
       </span>
     </a>

@@ -1,0 +1,573 @@
+/* Whole-site redesign tokens and surface overrides, ported from the
+   "To‘liq bosh sahifa" reference. Loaded last: it remaps the legacy CSS
+   variables and flattens hardcoded dark/gradient surfaces onto the new
+   light/dark palette. Dark is the default theme. */
+
+@font-face {
+  font-family: "Sora";
+  src: url("./assets/fonts/sora-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sora";
+  src: url("./assets/fonts/sora-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sora";
+  src: url("./assets/fonts/sora-800.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./assets/fonts/ibm-plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  font-family: "Sora", system-ui, sans-serif;
+  --bg: #0f0e1d;
+  --fg: #eef0f6;
+  --text: #eef0f6;
+  --muted: #b3b0d0;
+  --muted-strong: #e3e1f2;
+  --panel: #1b1937;
+  --lane: #2d2a58;
+  --hole: #2f2c55;
+  --violet: #8e77ff;
+  --clip: #8e77ff;
+  --surface: #1b1937;
+  --surface-raised: #2d2a58;
+  --line: rgba(238, 240, 246, 0.14);
+  --line-strong: rgba(238, 240, 246, 0.3);
+  --accent: #ff5c1f;
+  --accent-soft: #ff8a50;
+  --cyan: #8e77ff;
+  --lime: #ff5c1f;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --radius: 8px;
+  --header-offset: 1.5rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef0f6;
+  --fg: #17152e;
+  --text: #17152e;
+  --muted: #4a4766;
+  --muted-strong: #2a2748;
+  --panel: #17152e;
+  --lane: #26234a;
+  --hole: #c3c7d9;
+  --violet: #5b3fe4;
+  --clip: #8e77ff;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --line: rgba(23, 21, 46, 0.14);
+  --line-strong: rgba(23, 21, 46, 0.3);
+  --accent: #ff5c1f;
+  --accent-soft: #d9480f;
+  --cyan: #5b3fe4;
+  --lime: #ff5c1f;
+}
+
+html {
+  scroll-padding-top: 1.5rem;
+  background: var(--bg);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Sora", system-ui, sans-serif;
+}
+
+::selection {
+  background: #ff5c1f;
+  color: #17152e;
+}
+
+:focus-visible {
+  outline: 3px solid #ff5c1f;
+  outline-offset: 3px;
+}
+
+.app-shell a:hover,
+.page a:hover {
+  text-decoration: underline;
+}
+
+.app-shell a.button:hover,
+.app-shell .site-footer-cta:hover,
+.app-shell .home-hero-cta:hover,
+.app-shell .home-hero-star:hover,
+.app-shell .site-brand:hover,
+.app-shell .component-card .card-link:hover,
+.app-shell .home-cel:hover,
+.app-shell .component-browser-link:hover {
+  text-decoration: none;
+}
+
+.app-shell::before {
+  display: none;
+}
+
+/* Reference gutters: 6% on every side, full width. */
+.shell,
+.catalog-page > .shell,
+.footer-content {
+  width: auto;
+  margin-inline: 6%;
+}
+
+/* Header: unboxed, static, wraps instead of a hamburger menu. */
+.site-header {
+  position: static;
+  inset: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 6%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  contain: none;
+}
+
+.site-brand {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: inherit;
+}
+
+.main-nav {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.main-nav > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+}
+
+.main-nav > a::after {
+  display: none;
+}
+
+.main-nav > a[aria-current="page"] {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: #ff5c1f;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Page rhythm under a static header. */
+.page {
+  padding: 48px 0 96px;
+}
+
+.catalog-page,
+.detail-page {
+  padding-top: 48px;
+}
+
+.workspace-sidebar,
+.detail-sidebar,
+.component-browser {
+  top: 1.5rem;
+}
+
+.docs-step,
+.docs-options {
+  scroll-margin-top: 1.5rem;
+}
+
+/* Headings follow the reference scale. */
+.workspace-heading h1,
+.detail-copy h1,
+.detail-page .detail-copy h1,
+.not-found-inner h1,
+.page-heading h1 {
+  margin: 1rem 0;
+  font-size: clamp(36px, 4.2vw, 60px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+
+.content-label,
+.sidebar-label {
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.content-link {
+  padding: 12px 0;
+  font-weight: 600;
+  color: inherit;
+  border-bottom: 3px solid #ff5c1f;
+}
+
+.content-link:hover {
+  color: #ff5c1f;
+}
+
+/* Flat buttons, no gradients, sheens or shadows. */
+.button {
+  min-height: 48px;
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.button:hover {
+  transform: none;
+}
+
+.button-primary,
+.button-primary:hover {
+  background: #ff5c1f;
+  color: #17152e;
+  box-shadow: none;
+}
+
+.button-primary::after {
+  display: none;
+}
+
+.button-secondary {
+  background: transparent;
+  border: 2px solid currentColor;
+  color: inherit;
+  box-shadow: none;
+}
+
+.copy-command {
+  min-height: 48px;
+  padding: 12px 18px;
+  border: 2px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel);
+  color: #fff;
+  box-shadow: none;
+}
+
+.copy-command:hover {
+  border-color: #ff5c1f;
+  background: var(--panel);
+  color: #fff;
+  box-shadow: none;
+}
+
+.copy-command code {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+.copy-command.is-copied {
+  border-color: #ff5c1f;
+}
+
+/* Surfaces: flat tokens instead of hardcoded dark gradients. */
+.component-card {
+  background: var(--surface);
+  border-color: var(--line);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.component-card:hover {
+  border-color: var(--clip);
+  box-shadow: none;
+  transform: none;
+}
+
+.component-card::before,
+.component-card::after {
+  display: none;
+}
+
+.preview-art {
+  background: var(--lane);
+  border-bottom-color: var(--line);
+}
+
+.preview-art::after,
+.component-card:hover .preview-art::after {
+  display: none;
+}
+
+.component-card .card-preview {
+  background: var(--lane);
+}
+
+.skeleton {
+  background: var(--lane);
+}
+
+.state-panel,
+.info-card,
+.integrity-note,
+.docs-next,
+.docs-requirements,
+.sidebar-guide,
+.destination-card {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.destination-card:hover {
+  background: var(--surface);
+  border-color: var(--clip);
+}
+
+.docs-requirements {
+  border-color: var(--violet);
+}
+
+.docs-requirements svg {
+  color: var(--violet);
+}
+
+.integrity-note {
+  color: var(--muted-strong);
+}
+
+.integrity-note svg {
+  color: #ff5c1f;
+}
+
+.step-number {
+  border-color: var(--line-strong);
+  color: var(--violet);
+  font-family: var(--mono);
+}
+
+.docs-options th {
+  background: var(--surface);
+}
+
+.docs-options td code {
+  color: var(--accent-soft);
+}
+
+.breadcrumbs {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+/* Catalog filters and sidebar browser. */
+.filter-row button {
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.filter-row button:hover {
+  border-color: var(--line-strong);
+  color: var(--fg);
+  background: transparent;
+}
+
+.filter-row button.is-active,
+.filter-row button.is-active:not(:has(.filter-pill)) {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+
+.filter-row button.is-active .filter-pill {
+  display: none;
+}
+
+.filter-row .filter-label > span {
+  border-color: var(--line);
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.filter-row button.is-active .filter-label > span {
+  border-color: currentColor;
+  color: inherit;
+}
+
+.component-browser {
+  border-radius: 8px;
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.component-browser-link[aria-current="page"] {
+  background: var(--panel);
+  border-color: var(--panel);
+  color: #fff;
+}
+
+.component-browser-link[aria-current="page"] .component-browser-dot {
+  background: #ff5c1f;
+  box-shadow: none;
+}
+
+.component-browser-search {
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.component-browser-search:focus-within {
+  outline: 3px solid #ff5c1f;
+  outline-offset: 2px;
+}
+
+.component-browser-message button {
+  background: var(--panel);
+  color: #fff;
+  border-color: var(--panel);
+  border-radius: 8px;
+}
+
+/* Detail workspace: dark panel in both themes, lane preview stage. */
+.component-workspace {
+  background: var(--panel);
+  border-color: var(--panel);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.workspace-toolbar {
+  background: var(--panel);
+  border-bottom-color: var(--lane);
+}
+
+.workspace-view-tabs > button {
+  color: #c9c6e8;
+}
+
+.workspace-view-tabs > button[aria-selected="true"] {
+  background: var(--lane);
+  color: #fff;
+  border-color: var(--lane);
+}
+
+.workspace-view-tabs > button:hover {
+  background: var(--lane);
+  color: #fff;
+}
+
+.component-preview {
+  background: var(--lane);
+}
+
+.code-panel {
+  background: var(--panel);
+  border-color: var(--lane);
+}
+
+.code-tabs {
+  background: transparent;
+  border-bottom-color: var(--lane);
+}
+
+.code-tab-underline {
+  background: #ff5c1f;
+}
+
+.code-panel pre {
+  color: #eef0f6;
+}
+
+.component-workspace .workspace-toolbar .copy-code {
+  background: #fff;
+  color: #17152e;
+  border-color: #fff;
+  border-radius: 8px;
+}
+
+.workspace-toolbar .copy-code.is-copied {
+  border-color: #ff5c1f;
+}
+
+.source-index button {
+  color: var(--fg);
+}
+
+.dependency-disclosure summary {
+  color: var(--fg);
+}
+
+/* Legacy mobile-menu rules target the old collapsible nav; the redesign
+   header always wraps in flow, at every width. */
+@media (max-width: 900px) {
+  .site-header .main-nav {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 32px 0 64px;
+  }
+
+  .catalog-page,
+  .detail-page {
+    padding-top: 32px;
+  }
+}

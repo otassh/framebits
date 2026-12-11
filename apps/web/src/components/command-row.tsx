@@ -2,14 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { DOC_COMMANDS } from "../lib/docs.js";
 
 /**
- * Command 1 is the real install command. Command 2 stays the literal
- * `<slug>` template from the design spec: Rise/Spring/Flip/Scatter are demo
- * motion names, not registry slugs (the registry currently ships only
- * `framebits-logo-3d`), so no per-motion `add` command is invented here.
+ * Both commands are real: `init`, plus `add` for the shipped
+ * `framebits-logo-3d` component (the demo motion names are not slugs, so
+ * selecting a motion never rewrites this command).
  */
-export const ADD_COMMAND_PLACEHOLDER = "npx @framebits/cli add <slug>" as const;
-
-const COMMANDS: readonly string[] = [DOC_COMMANDS.init, ADD_COMMAND_PLACEHOLDER];
+const COMMANDS: readonly string[] = [DOC_COMMANDS.init, DOC_COMMANDS.add];
 
 export function CommandRow(): React.JSX.Element {
   const [copied, setCopied] = useState<string | null>(null);

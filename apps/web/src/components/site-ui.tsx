@@ -1,12 +1,11 @@
 import type { RegistryIndexItem } from "@framebits/shared";
-import { Check, Copy, Menu, Terminal, X, Zap } from "lucide-react";
+import { Check, Copy, Terminal, Zap } from "lucide-react";
 import { useInView, usePageInView, useReducedMotion } from "motion/react";
-import { type MouseEvent, type PropsWithChildren, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type PropsWithChildren, useRef, useState } from "react";
+import { GITHUB_REPO_URL } from "../lib/github-stars.js";
 import { LiveDemo } from "../lib/live-demos.js";
 import { navigate, type AppRoute } from "../lib/router.js";
-import { DOC_COMMANDS } from "../lib/docs.js";
-import brandMarkUrl from "../assets/framebits-mark.png";
-import { GitHubStars } from "./github-stars.js";
+import { themeToggleLabel, type Theme } from "../lib/theme.js";
 interface LinkProps extends PropsWithChildren {
   href: string;
   className?: string;
@@ -49,120 +48,49 @@ export function Brand({ onNavigate }: { onNavigate?: () => void }): React.JSX.El
   return (
     <AppLink
       href="/"
-      className="brand"
+      className="site-brand"
       ariaLabel="Framebits home"
       {...(onNavigate === undefined ? {} : { onNavigate })}
     >
-      <span className="brand-mark" aria-hidden="true">
-        <img src={brandMarkUrl} alt="" width={29} height={29} decoding="async" />
-      </span>
-      <span className="brand-word">
-        Frame<span>bits</span>
-      </span>
-      <span className="brand-edition">motion registry</span>
+      Framebits
     </AppLink>
   );
 }
 
-export function Header({ route }: { route: AppRoute }): React.JSX.Element {
-  const [open, setOpen] = useState(false);
-  const headerRef = useRef<HTMLElement>(null);
-  const menuRef = useRef<HTMLButtonElement>(null);
-  const close = (): void => {
-    setOpen(false);
-  };
-
-  useEffect(() => {
-    setOpen(false);
-  }, [route]);
-
-  useEffect(() => {
-    const mobile = window.matchMedia("(max-width: 900px)");
-    const onResize = (): void => {
-      if (!mobile.matches) setOpen(false);
-    };
-    mobile.addEventListener("change", onResize);
-    return () => {
-      mobile.removeEventListener("change", onResize);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    headerRef.current?.querySelector<HTMLAnchorElement>(".main-nav a")?.focus();
-
-    const onEscape = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      menuRef.current?.focus();
-    };
-    const onOutside = (event: Event): void => {
-      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
-        setOpen(false);
-        if (
-          event.type === "pointerdown" &&
-          headerRef.current?.querySelector(".main-nav")?.contains(document.activeElement)
-        ) {
-          menuRef.current?.focus({ preventScroll: true });
-        }
-      }
-    };
-    document.addEventListener("keydown", onEscape);
-    document.addEventListener("pointerdown", onOutside);
-    document.addEventListener("focusin", onOutside);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onEscape);
-      document.removeEventListener("pointerdown", onOutside);
-      document.removeEventListener("focusin", onOutside);
-    };
-  }, [open]);
-
+export function Header({
+  route,
+  theme,
+  onToggleTheme,
+}: {
+  route: AppRoute;
+  theme: Theme;
+  onToggleTheme: () => void;
+}): React.JSX.Element {
   return (
-    <header className="site-header" ref={headerRef}>
-      <div className="shell header-inner">
-        <Brand onNavigate={close} />
-        <nav
-          id="main-navigation"
-          className={`main-nav ${open ? "is-open" : ""}`}
-          aria-label="Main navigation"
+    <header className="site-header">
+      <Brand />
+      <nav className="main-nav" aria-label="Main">
+        <AppLink
+          href="/components"
+          current={route.kind === "catalog" || route.kind === "component"}
         >
-          <AppLink href="/" onNavigate={close} current={route.kind === "home"}>
-            Home
-          </AppLink>
-          <AppLink
-            href="/components"
-            onNavigate={close}
-            current={route.kind === "catalog" || route.kind === "component"}
-          >
-            Components
-          </AppLink>
-          <AppLink href="/docs" onNavigate={close} current={route.kind === "docs"}>
-            Docs
-          </AppLink>
-        </nav>
-        <div className="header-actions">
-          <div className="header-install-command">
-            <CopyCommandButton command={DOC_COMMANDS.init} compact />
-          </div>
-          <GitHubStars />
-          <button
-            ref={menuRef}
-            className="menu-button"
-            type="button"
-            onClick={() => {
-              setOpen((value) => !value);
-            }}
-            aria-expanded={open}
-            aria-controls="main-navigation"
-            aria-label={open ? "Close navigation" : "Open navigation"}
-          >
-            {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-          </button>
-        </div>
-      </div>
+          Components
+        </AppLink>
+        <AppLink href="/docs" current={route.kind === "docs"}>
+          Docs
+        </AppLink>
+        <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
+          GitHub
+        </a>
+        <button
+          type="button"
+          className="theme-toggle"
+          aria-pressed={theme === "light"}
+          onClick={onToggleTheme}
+        >
+          {themeToggleLabel(theme)}
+        </button>
+      </nav>
     </header>
   );
 }

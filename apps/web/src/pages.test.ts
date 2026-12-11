@@ -40,15 +40,18 @@ describe("public pages", () => {
     expect(html).toContain('href="/components/framebits-logo-3d"');
     expect(html).not.toContain('class="destination-card"');
     expect(html).not.toContain('type="search"');
-    // The timeline carries the finished headline and the real commands; the
-    // add command stays a literal <slug> template (no such registry slug).
+    // The timeline carries the finished headline and the real commands,
+    // including add for the one shipped registry component.
     expect(html).toContain('aria-label="Motion that feels engineered."');
     expect(html).toContain('aria-label="Scrub the animation by frame"');
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain("npx @framebits/cli init");
-    expect(html).toContain("npx @framebits/cli add &lt;slug&gt;");
+    expect(html).toContain("npx @framebits/cli add framebits-logo-3d");
     expect(html).toContain("Star on GitHub");
     expect(html).toContain('class="home-pegs"');
+    expect(html).toContain("More components are coming");
+    expect(html).toContain("Suggest a component");
+    expect(html).toContain("From a detail to your design.");
   });
 
   it("renders the searchable collection and links to individual detail pages", () => {
@@ -89,13 +92,28 @@ describe("public pages", () => {
   });
 
   it.each([
-    [{ kind: "home" } as const, "/"],
     [{ kind: "catalog" } as const, "/components"],
     [{ kind: "component", slug: "framebits-logo-3d" } as const, "/components"],
     [{ kind: "docs" } as const, "/docs"],
   ])("marks the current navigation destination for %j", (route, href) => {
-    const html = renderToStaticMarkup(createElement(Header, { route }));
+    const html = renderToStaticMarkup(
+      createElement(Header, { route, theme: "dark" as const, onToggleTheme: () => {} }),
+    );
     expect(html).toContain(`href="${href}" aria-current="page"`);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).toContain("Light mode");
+  });
+
+  it("marks no navigation destination on the homepage and offers dark mode in light theme", () => {
+    const html = renderToStaticMarkup(
+      createElement(Header, {
+        route: { kind: "home" } as const,
+        theme: "light" as const,
+        onToggleTheme: () => {},
+      }),
+    );
+    expect(html.match(/aria-current="page"/g)).toBeNull();
+    expect(html).toContain("Dark mode");
+    expect(html).toContain('aria-pressed="true"');
   });
 });

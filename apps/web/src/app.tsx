@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRegistryClient } from "./lib/registry.js";
 import { useRoute } from "./lib/router.js";
+import { useTheme } from "./hooks/use-theme.js";
 import type { IndexState } from "./lib/page-state.js";
 import { Header } from "./components/site-ui.js";
 import { Footer } from "./components/site-footer.js";
@@ -13,6 +14,7 @@ const REGISTRY_URL = import.meta.env.VITE_REGISTRY_URL ?? "/r";
 
 export function App(): React.JSX.Element {
   const route = useRoute();
+  const { theme, toggleTheme } = useTheme();
   const client = useMemo(() => createRegistryClient({ baseUrl: REGISTRY_URL }), []);
   const [reloadKey, setReloadKey] = useState(0);
   const [state, setState] = useState<IndexState>({ status: "loading" });
@@ -73,7 +75,7 @@ export function App(): React.JSX.Element {
         Skip to main content
       </a>
       <div className="grain" aria-hidden="true" />
-      {route.kind !== "home" ? <Header route={route} /> : null}
+      <Header route={route} theme={theme} onToggleTheme={toggleTheme} />
       <div className="route-view" key={routeKey} id="route-view">
         {route.kind === "home" ? <HomePage state={state} retry={retry} /> : null}
         {route.kind === "docs" ? <DocsPage /> : null}
@@ -83,7 +85,7 @@ export function App(): React.JSX.Element {
         ) : null}
         {route.kind === "not-found" ? <NotFoundPage /> : null}
       </div>
-      {route.kind !== "catalog" ? <Footer /> : null}
+      <Footer />
     </div>
   );
 }
