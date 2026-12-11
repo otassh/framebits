@@ -1,0 +1,357 @@
+/* Homepage header/hero/timeline — ported from the framebits-home.html
+   reference. Tokens are scoped to .home-page (the rest of the site stays
+   dark-only); light is the default and dark follows the OS setting. */
+
+@font-face {
+  font-family: "Sora";
+  src: url("./assets/fonts/sora-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sora";
+  src: url("./assets/fonts/sora-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sora";
+  src: url("./assets/fonts/sora-800.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./assets/fonts/ibm-plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+.home-page {
+  color-scheme: light;
+  --home-bg: #eef0f6;
+  --home-fg: #17152e;
+  --home-panel: #17152e;
+  --home-lane: #26234a;
+  --home-hole: #c3c7d9;
+  --home-violet: #5b3fe4;
+  --home-orange: #ff5c1f;
+  --home-ink: #17152e;
+  --home-clip: #8e77ff;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--home-bg);
+  color: var(--home-fg);
+  font-family: "Sora", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  .home-page {
+    color-scheme: dark;
+    --home-bg: #0f0e1d;
+    --home-fg: #eef0f6;
+    --home-panel: #1b1937;
+    --home-lane: #2d2a58;
+    --home-hole: #2f2c55;
+    --home-violet: #8e77ff;
+  }
+}
+
+.home-page :focus-visible {
+  outline: 3px solid var(--home-orange);
+  outline-offset: 3px;
+}
+
+.home-page a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-page a:hover {
+  text-decoration: underline;
+}
+
+/* Header: logo left, nav right, no box. */
+.home-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 6%;
+}
+
+.home-brand {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.home-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  font-weight: 600;
+}
+
+.home-nav > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Hero fills the free height above the timeline. */
+.home-hero {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 6%;
+}
+
+.home-hero-title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.28em;
+  font-size: clamp(44px, 7.4vw, 112px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+}
+
+.home-hero-word {
+  white-space: nowrap;
+}
+
+.home-hero-letter {
+  display: inline-block;
+  position: relative;
+}
+
+.home-hero-letter span {
+  display: inline-block;
+}
+
+.home-hero-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: transparent;
+  opacity: 0;
+  -webkit-text-stroke: 1.5px var(--home-violet);
+}
+
+.home-hero-ghost-orange {
+  -webkit-text-stroke-color: var(--home-orange);
+}
+
+.home-hero-glyph {
+  position: relative;
+}
+
+.home-hero-lead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 28px;
+}
+
+.home-hero-lead p {
+  margin: 0;
+  max-width: 480px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.home-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.home-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 18px 26px;
+  border-radius: 12px;
+  background: var(--home-orange);
+  color: var(--home-ink);
+  font-weight: 800;
+}
+
+.home-hero-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 16px 24px;
+  border: 2px solid;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.home-pegs {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: min(140px, 16vw);
+  margin: 28px 0 20px;
+}
+
+.home-pegs i {
+  width: 52px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--home-hole);
+}
+
+.home-pegs i:nth-child(2) {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+/* Timeline panel: dark in both themes. */
+.home-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 6%;
+  background: var(--home-panel);
+  color: #fff;
+  font-family: "Sora", system-ui, sans-serif;
+}
+
+.home-timeline-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.home-timeline button {
+  font:
+    600 15px "Sora",
+    system-ui,
+    sans-serif;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.home-timeline-motions {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.home-timeline-motion {
+  background: transparent;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+.home-timeline-motion[aria-pressed="true"] {
+  background: #fff;
+  color: var(--home-ink);
+}
+
+.home-timeline-side {
+  flex: 0 0 110px;
+  overflow: hidden;
+  font-size: 13px;
+}
+
+.home-timeline-end {
+  flex: 0 0 52px;
+  text-align: right;
+  font:
+    500 14px "IBM Plex Mono",
+    monospace;
+}
+
+.home-timeline-replay {
+  flex: 0 0 110px;
+  background: var(--home-orange);
+  color: var(--home-ink);
+  font-weight: 800;
+}
+
+.home-timeline-scrub {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--home-orange);
+}
+
+.home-timeline-lane {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  height: 26px;
+  margin: 0 8px;
+  border-radius: 4px;
+  background: var(--home-lane);
+}
+
+.home-timeline-clip {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  border-radius: 8px;
+  background: var(--home-clip);
+}
+
+.home-timeline-playhead {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--home-orange);
+}
+
+.home-timeline-cmds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin-top: 10px;
+}
+
+.home-timeline-cmd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  font:
+    500 14px "IBM Plex Mono",
+    monospace;
+}
+
+.home-timeline-cmd button {
+  background: #fff;
+  color: var(--home-ink);
+}
+
+@media (max-width: 600px) {
+  .home-timeline-side,
+  .home-timeline-replay {
+    flex-basis: 84px;
+  }
+}

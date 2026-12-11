@@ -73,7 +73,7 @@ export function App(): React.JSX.Element {
         Skip to main content
       </a>
       <div className="grain" aria-hidden="true" />
-      <Header route={route} />
+      {route.kind !== "home" ? <Header route={route} /> : null}
       <div className="route-view" key={routeKey} id="route-view">
         {route.kind === "home" ? <HomePage state={state} retry={retry} /> : null}
         {route.kind === "docs" ? <DocsPage /> : null}

@@ -240,8 +240,8 @@ export default defineConfig({
           react: ["react", "react-dom", "react/jsx-runtime"],
           validation: ["zod"],
         },
-        // Keep the heavy dependencies of lazy demos and the hero ballpit in
-        // optional chunks. The shared animated footer uses Motion on every page.
+        // Keep the heavy dependencies of lazy demos in optional chunks.
+        // The shared animated footer uses Motion on every page.
         onlyExplicitManualChunks: true,
       },
     },

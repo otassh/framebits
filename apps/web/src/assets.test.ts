@@ -18,6 +18,21 @@ describe("brand assets", () => {
     }
   });
 
+  it("ships the self-hosted homepage fonts as woff2", () => {
+    for (const file of [
+      "sora-400.woff2",
+      "sora-600.woff2",
+      "sora-800.woff2",
+      "ibm-plex-mono-500.woff2",
+    ]) {
+      const path = join(root, "src", "assets", "fonts", file);
+      expect(existsSync(path), `${file} exists`).toBe(true);
+      const bytes = readFileSync(path);
+      expect(bytes.subarray(0, 4).toString(), `${file} is woff2`).toBe("wOF2");
+      expect(bytes.length, `${file} is non-empty`).toBeGreaterThan(1024);
+    }
+  });
+
   it("links the tab icon and apple touch icon from index.html", () => {
     const html = readFileSync(join(root, "index.html"), "utf8");
     expect(html).toContain('rel="icon"');

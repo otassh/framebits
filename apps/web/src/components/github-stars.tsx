@@ -10,7 +10,11 @@ import {
   type StarSnapshot,
 } from "../lib/github-stars.js";
 
-export function GitHubStars(): React.JSX.Element {
+export function GitHubStars({
+  variant = "compact",
+}: {
+  variant?: "compact" | "hero";
+}): React.JSX.Element {
   const [snapshot, setSnapshot] = useState<StarSnapshot | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
 
@@ -83,6 +87,27 @@ export function GitHubStars(): React.JSX.Element {
         ? "Loading GitHub stars · View repository"
         : "Star count unavailable · View repository";
 
+  const count =
+    snapshot !== null ? formatStarCount(snapshot.count) : status === "loading" ? "…" : "—";
+
+  if (variant === "hero") {
+    return (
+      <a
+        className="home-hero-star"
+        href={GITHUB_REPO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={title}
+        aria-label={`Star Framebits on GitHub${snapshot !== null ? `, ${exactCount} stars` : ""} (opens in a new tab)`}
+      >
+        <span>Star on GitHub</span>
+        <span className="home-hero-star-count" aria-hidden="true">
+          {count}
+        </span>
+      </a>
+    );
+  }
+
   return (
     <a
       className="github-stars"
@@ -98,7 +123,7 @@ export function GitHubStars(): React.JSX.Element {
         className={`github-stars-count${status === "loading" ? " is-loading" : ""}`}
         aria-hidden="true"
       >
-        {snapshot !== null ? formatStarCount(snapshot.count) : status === "loading" ? "…" : "—"}
+        {count}
       </span>
     </a>
   );
